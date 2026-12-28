@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Job search hub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141211);--ink:light-dark(#161413,#f4efec);--soft:light-dark(#5f5955,#b5aca7);--line:light-dark(#dcd6d2,#3a3431);--band:light-dark(#f5f1ee,#1f1b19);--hot:light-dark(#d63a10,#ff6a3d);--onhot:light-dark(#fff,#1a0d08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,48px)}h2{font-size:26px}p{margin:0;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+a{color:inherit;text-underline-offset:3px}
+.wrap{max-width:1240px;margin:auto;padding-inline:20px}
+button,.btn{font:600 15px/1 "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:transparent;color:inherit;border-radius:4px;cursor:pointer}
+button:hover{background:var(--band)}button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot)}button.go:hover{filter:brightness(1.08)}
+button.link{border:0;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input,select,textarea{font:16px/1.4 "Instrument Sans",system-ui,sans-serif;width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--hot);flex:none}
+label{display:grid;gap:5px;font-weight:600;font-size:14px}label.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}
+#demo{background:var(--ink);color:var(--bg);font-size:14px}#demo .wrap{padding-block:6px}#demo button{border-color:currentColor;min-height:44px}#demo button:hover{background:transparent;text-decoration:underline}
+header{border-bottom:1px solid var(--line)}header .wrap{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block:8px}
+nav{display:flex;overflow-x:auto;flex:1 1 300px}nav a{flex:none;padding:12px;text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent}nav a[aria-current]{border-color:var(--hot)}
+main{padding-block:28px 64px;display:grid;gap:32px}section{display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));background:var(--band)}.kpis>div{padding:18px 20px}.kpis .num{font-size:46px}.kpis .on{background:var(--hot);color:var(--onhot)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}
+.bar{display:grid;grid-template-columns:104px 1fr 28px;gap:10px;align-items:center;font-size:14px;min-height:28px}.bar i{display:block;height:18px;background:var(--ink);min-width:2px}.bar.hot i{background:var(--hot)}
+.weeks{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:190px}.weeks div{display:grid;align-content:end;height:100%;text-align:center;font-size:13px;gap:4px}.weeks i{display:block;background:var(--ink)}.weeks div:last-child i{background:var(--hot)}
+.scroll{overflow-x:auto;border-block:1px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:start;font-size:13px;color:var(--soft);font-weight:600;white-space:nowrap}th,td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}.co td{background:var(--band);font-weight:600}.role{padding-inline-start:28px;min-width:190px}td select{width:auto;min-width:138px}td .link{white-space:nowrap;margin-inline-start:-8px}
+.item{display:grid;gap:8px;padding-block:16px;border-top:1px solid var(--line)}.score{font:800 30px/1 "Sofia Sans Condensed",sans-serif;color:var(--hot);min-width:44px}
+.draft{background:var(--band);padding:12px 14px;white-space:pre-wrap}
+.empty{background:var(--band);padding:22px}
+dialog{border:1px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 24px));padding:22px;max-height:92vh}dialog::backdrop{background:#0009}
+form{display:grid;gap:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+#login{max-width:420px;padding-block:12vh}#toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:4px;z-index:9}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px}.role{padding-inline-start:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="demo" hidden><div class="wrap row between"><span id="demoText"></span><button id="demoSwitch" type="button"></button></div></div>
+<header id="top" hidden><div class="wrap"><nav id="nav" aria-label="Pages"></nav><button class="link" id="pw" type="button">Change password</button><button class="link" id="out" type="button">Log out</button></div></header>
+<main id="view" class="wrap"><p>Loading…</p></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
