@@ -145,7 +145,7 @@ function contactCells(job) {
   const who = peopleFor(job), linked = contactsFor(job).map(c => ({name:c.name, title:c.role}));
   for (const x of who) if (x.named && !linked.some(l => l.name.trim().toLowerCase() === x.name.trim().toLowerCase())) linked.push(x);
   const btn = (text, soft) => `<button class="link" data-act="people" data-id="${esc(job.id)}" aria-label="${soft ? "Suggested contact" : "Contact"} ${esc(text)} for ${esc(job.role)} at ${esc(job.company)}">${esc(text)}</button>`;
-  if (linked.length) return `<td>${linked.map(l => `<div>${who.length ? btn(l.name) : esc(l.name)}</div>`).join("")}</td><td>${linked.map(l => `<div${who.length ? ' style="line-height:44px"' : ""}>${esc(l.title) || "–"}</div>`).join("")}</td>`;
+  if (linked.length) return `<td>${linked.map(l => `<div>${who.length ? btn(l.name) : esc(l.name)}</div>`).join("")}</td><td>${linked.map(l => `<div${who.length ? ' style="min-height:44px;display:flex;align-items:center"' : ""}>${esc(l.title) || "–"}</div>`).join("")}</td>`;
   if (who.length) return `<td><span class="soft small">Suggested</span><br>${btn(who[0].name, true)}</td><td>${esc(who[0].title)}</td>`;
   return `<td><button class="link" data-act="contactFor" data-id="${esc(job.id)}" aria-label="Add a contact for ${esc(job.role)} at ${esc(job.company)}">Add</button></td><td></td>`;
 }
@@ -179,8 +179,8 @@ function trackerTable(jobs, full, joined) {
   return `<div class="scroll"><table><thead><tr><th class="role">Role</th><th>Status</th><th>Location</th><th>Applied</th>${own ? (joined ? "<th>Contact</th><th>Contact's role</th>" : "<th>Reach out</th>") + "<th>Salary</th>" : ""}<th>Posting</th>${own ? "<th>Edit</th>" : ""}</tr></thead><tbody>${
     [...groups.values()].map(g => `<tr class="co"><td colspan="${cols}">${esc(g[0].company)} <span class="soft small">${g.length} ${g.length === 1 ? "role" : "roles"}</span></td></tr>` +
       g.map(j => `<tr><td class="role">${esc(j.role)}${j.needs_details ? ' <span class="soft small">(details needed)</span>' : ""}</td>
-        <td>${own && full ? `<select data-status="${esc(j.id)}" aria-label="Status for ${esc(j.role)}">${STATUS.map(s => `<option${s === j.status ? " selected" : ""}>${s}</option>`).join("")}</select>` : esc(j.status)}</td>
-        <td>${esc(j.location)}</td><td>${esc(nice(j.applied_on))}</td>${own ? `${joined ? contactCells(j) : `<td>${reachCell(j)}</td>`}<td>${esc(priv(j.id).salary)}</td>` : ""}<td>${linkTo(j.url, "Open")}</td>
+        <td><div class="st"><span class="dot" style="--c:${COLOR[j.status]}"></span>${own && full ? `<select data-status="${esc(j.id)}" aria-label="Status for ${esc(j.role)}">${STATUS.map(s => `<option${s === j.status ? " selected" : ""}>${s}</option>`).join("")}</select>` : esc(j.status)}</div></td>
+        <td>${esc(j.location)}</td><td style="white-space:nowrap">${esc(nice(j.applied_on))}</td>${own ? `${joined ? contactCells(j) : `<td>${reachCell(j)}</td>`}<td>${esc(priv(j.id).salary)}</td>` : ""}<td>${linkTo(j.url, "Open")}</td>
         ${own ? `<td><button class="link" data-act="job" data-id="${esc(j.id)}" aria-label="Edit ${esc(j.role)} at ${esc(j.company)}">Edit</button></td>` : ""}</tr>`).join("")).join("")}</tbody></table></div>`;
 }
 const isLinked = c => !!c.applying_role && S.jobs.some(j => keyOf(j.company, j.role) === keyOf(c.company, c.applying_role));
@@ -192,6 +192,31 @@ function contactTable(list) {
       return `<tr><td><b>${esc(c.company)}</b></td><td>${esc(c.applying_role)}${isLinked(c) ? "" : `${c.applying_role ? "<br>" : ""}<span class="soft small">${c.applying_role ? "Not in your tracker" : "Not set"}</span>`}</td><td>${esc(c.name)}</td><td>${esc(c.role)}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td><td>${linkTo(c.linkedin, "Profile")} ${known.length ? "You know " + esc(known.slice(0,2).join(", ")) + (known.length > 2 ? ` and ${known.length-2} more` : "") : ""}</td><td><button class="link" data-act="contact" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">Edit</button></td></tr>`; }).join("")}</tbody></table></div>`;
 }
 
+/* ---------- Icons and charts ---------- */
+const ICONS = {dashboard:"M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z", tracker:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", contacts:"M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.500 10.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M21 20v-1.500a4 4 0 0 0-3-3.850M16 3.700a3.500 3.500 0 0 1 0 6.600", networking:"M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6M10.500 8.700L7.500 15.300M13.500 8.700l3 6.600M9 18h6", finder:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l4.500 4.500", agents:"M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900zM19 16v4M17 18h4", add:"M12 5v14M5 12h14", paste:"M8 5H6v15h12V5h-2M9 3h6v4H9zM9 12h6M9 16h4", share:"M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+const COLOR = {Saved:"#0e93c4", Applied:"#7446d8", Interviewing:"#d81b9c", Offer:"#12936a", Rejected:"#e8582c", Withdrawn:"#8b87a6"};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+function ring(n, of, title, text) {
+  const pct = of ? Math.round(n/of*100) : 0;
+  return `<div class="ring"><svg viewBox="0 0 92 92" role="img" aria-label="${title}: ${of ? pct + "%" : "no data yet"}"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c73fc9"/><stop offset="1" stop-color="#6a2fb8"/></linearGradient></defs><circle cx="46" cy="46" r="33" fill="url(#rg)"/><circle cx="46" cy="46" r="40" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7"/>${pct ? `<circle cx="46" cy="46" r="40" fill="none" stroke="#c026b8" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 46 46)"/>` : ""}<text x="46" y="47" font-size="19" fill="#fff">${of ? pct + "%" : "–"}</text></svg><div><b>${title}</b><span class="soft">${text}</span></div></div>`;
+}
+function weekChart(weeks) {
+  const step = Math.ceil(Math.max(2, ...weeks.map(w => w.n)) / 4), max = step * Math.ceil(Math.max(2, ...weeks.map(w => w.n)) / step), H = 72;
+  const y = n => n/max*H, pts = weeks.map((w,i) => [(i+.5)*12.5, 100-y(w.n)]);
+  const line = pts.map(([a,b],i) => i ? `C${(pts[i-1][0]+a)/2} ${pts[i-1][1]} ${(pts[i-1][0]+a)/2} ${b} ${a} ${b}` : `M${a} ${b}`).join("");
+  const ticks = [...Array(max/step+1)].map((_,i) => i*step);
+  return `<div class="chart"><div class="yax">${ticks.map(t => `<span style="bottom:${y(t)}%">${t}</span>`).join("")}</div><div class="plot">${ticks.slice(1).map(t => `<div class="g" style="bottom:${y(t)}%"></div>`).join("")}
+    <div class="cols">${weeks.map((w,i) => `<div tabindex="0" role="img" class="${i === 7 ? "now" : ""}" aria-label="Week of ${esc(w.label)}: ${plural(w.n, "application")}">${i === 7 ? "<em>This<br>week</em>" : ""}<i style="height:${y(w.n)}%"></i><span class="tip" style="bottom:${y(w.n)}%">${i === 7 ? w.n : `${esc(w.label)}: ${w.n}`}</span></div>`).join("")}</div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#0891b2" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="cols" style="pointer-events:none" aria-hidden="true">${weeks.map(w => `<div><span class="pt" style="bottom:${y(w.n)}%"></span></div>`).join("")}</div></div>
+    <div class="xax">${weeks.map(w => `<span>${esc(w.label)}</span>`).join("")}</div></div>`;
+}
+function donut(counts) {
+  const all = counts.reduce((t,c) => t+c[1], 0), used = counts.filter(c => c[1]).length, gap = used > 1 ? .8 : 0; let at = 0;
+  const arcs = counts.filter(c => c[1]).map(([s,n]) => { const p = n/all*100, a = `<circle cx="90" cy="90" r="70" fill="none" stroke="${COLOR[s]}" stroke-width="21" pathLength="100" stroke-dasharray="${Math.max(.5, p-gap)} 100" stroke-dashoffset="${-at}" transform="rotate(-90 90 90)"><title>${s}: ${n}</title></circle>`; at += p; return a; }).join("");
+  return `<div class="donut"><svg viewBox="0 0 180 180" role="img" aria-label="${plural(all, "job")} by status"><circle cx="90" cy="90" r="70" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="21"/>${arcs}<text x="90" y="84" font-size="38" fill="#2a2857">${all}</text><text x="90" y="112" font-size="14" fill="#575380">${all === 1 ? "job" : "jobs"}</text></svg><div class="legend">${counts.map(([s,n]) => `<div style="--c:${COLOR[s]}"><i></i><span>${s}</span><b>${n}</b><span>${all ? Math.round(n/all*100) : 0}%</span></div>`).join("")}</div></div>`;
+}
+
 /* ---------- Pages ---------- */
 const views = {
   dashboard() {
@@ -201,13 +226,17 @@ const views = {
     const monday = new Date(); monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
     const weeks = [...Array(8)].map((_,i) => { const a = new Date(monday); a.setDate(a.getDate()-7*(7-i)); const b = new Date(a); b.setDate(b.getDate()+7);
       return {label:nice(iso(a)), n:S.jobs.filter(j => j.applied_on && j.applied_on >= iso(a) && j.applied_on < iso(b)).length}; });
-    const top = Math.max(1, ...weeks.map(w => w.n)), counts = STATUS.map(s => [s, S.jobs.filter(j => j.status === s).length]), most = Math.max(1, ...counts.map(c => c[1]));
-    const own = role === "owner";
-    return `<div class="row between"><h1>${own ? "Dashboard" : "Job search progress"}</h1>${own ? `<div class="row"><button data-act="share">Share with partner</button><button class="go" data-act="job">Add job</button></div>` : `<span class="soft">View only</span>`}</div>
-    <div class="kpis"><div class="on"><div class="num">${weeks[7].n}</div>applied this week</div><div><div class="num">${sent.length}</div>applications sent</div><div><div class="num">${sent.length ? Math.round(heard.length/sent.length*100) + "%" : "–"}</div>heard back</div><div><div class="num">${S.jobs.filter(j => j.status === "Interviewing").length}</div>interviewing</div><div><div class="num">${quiet.length}</div>quiet for 2+ weeks</div></div>
-    <div class="two"><section><h2>Applications per week</h2><div class="weeks">${weeks.map(w => `<div><b>${w.n}</b><i style="height:${w.n/top*120}px"></i><span>${esc(w.label)}</span></div>`).join("")}</div></section>
-    <section><h2>Where things stand</h2><div>${counts.map(([s,n]) => `<div class="bar${s === "Interviewing" || s === "Offer" ? " hot" : ""}"><span>${s}</span><span><i style="width:${n/most*100}%"></i></span><b>${n}</b></div>`).join("")}</div></section></div>
-    ${quiet.length ? `<section><h2>Worth a follow-up</h2><div>${quiet.map(j => `<p>${esc(j.company)}, ${esc(j.role)}: <b>${daysSince(j.applied_on)} days</b> since ${own ? "you applied" : "applying"}</p>`).join("")}</div></section>` : ""}
+    const counts = STATUS.map(s => [s, S.jobs.filter(j => j.status === s).length]);
+    const own = role === "owner", n = s => counts.find(c => c[0] === s)[1], open = S.jobs.filter(j => OPEN.includes(j.status));
+    const waiting = S.jobs.filter(j => j.status === "Applied" && j.applied_on).sort((a,b) => a.applied_on.localeCompare(b.applied_on)), longest = Math.max(14, ...waiting.map(j => daysSince(j.applied_on)));
+    const days = [..."MTWTFSS"].map((d,i) => { const x = new Date(monday); x.setDate(x.getDate()+i); return {d, name:x.toLocaleDateString(undefined, {weekday:"long"}), n:S.jobs.filter(j => j.applied_on === iso(x)).length}; }), busiest = Math.max(1, ...days.map(d => d.n));
+    return `<div class="row between"><h1>${own ? "Dashboard" : "Job search progress"}</h1>${own ? `<form id="find" role="search">${icon("finder")}<input id="gq" type="search" aria-label="Search jobs" placeholder="Search your jobs, then press Enter"></form>` : `<span class="soft">View only</span>`}</div>
+    <div class="top2"><div class="panel rings">${ring(heard.length, sent.length, "Heard back", `${heard.length} of ${sent.length} applications`)}${ring(n("Interviewing")+n("Offer"), sent.length, "Interview or offer", `${n("Interviewing")+n("Offer")} of ${sent.length} applications`)}${own ? (k => ring(k, open.length, "Someone to contact", `${k} of ${open.length} open jobs`))(open.filter(j => peopleFor(j).length).length) : ring(n("Applied"), sent.length, "Still waiting", `${n("Applied")} of ${sent.length} applications`)}</div>
+    <div class="panel quick"><div class="orb"><div class="num">${sent.length}</div>sent</div>${own ? `<div class="tiles"><button data-act="job">${icon("add")}Add job</button><button data-act="contact">${icon("contacts")}Contact</button><button data-act="import" aria-label="Paste jobs from Google Sheets">${icon("paste")}Import</button><button data-act="share" aria-label="Share with partner">${icon("share")}Share</button></div>` : `<div class="facts"><span><b>${open.length}</b> open jobs</span><span><b>${n("Saved")}</b> saved to apply</span></div>`}</div></div>
+    <section class="flow"><div style="display:grid;gap:18px"><h2>Applications per week</h2>${weekChart(weeks)}</div>
+    <div class="week"><div class="days">${days.map(d => `<div title="${d.name}: ${d.n}"><span role="img" aria-label="${d.name}: ${d.n}"><i style="height:${d.n/busiest*100}%"></i></span>${d.d}</div>`).join("")}</div><div><div class="num big">${weeks[7].n}</div><span class="soft">applied this week</span></div><div class="pair"><div><div class="num">${n("Interviewing")}</div>interviewing</div><div><div class="num">${quiet.length}</div>quiet 2+ weeks</div></div></div></section>
+    <div class="low2"><section><h2>Waiting for a reply</h2>${waiting.length ? `<div class="waits">${waiting.slice(0,7).map(j => { const d = daysSince(j.applied_on); return `<div class="wait${d >= 14 ? " late" : ""}"><div><b>${esc(j.company)}</b>${esc(j.role)}</div><div class="track"><i style="width:${Math.max(0,d)/longest*100}%">${plural(d, "day")}</i></div></div>`; }).join("")}</div><p class="soft small">${quiet.length ? `${plural(quiet.length, "application")} waiting 2 weeks or more, shown in pink. Worth a follow-up.` : "Nothing has been waiting 2 weeks yet."}${waiting.length > 7 ? ` Showing the 7 longest of ${waiting.length}.` : ""}</p>` : `<p class="empty">No applications are waiting for a reply.</p>`}</section>
+    <section><h2>Where things stand</h2>${donut(counts)}</section></div>
     ${own ? `<section><h2>People to reach out to</h2>${reachList()}</section>` : ""}
     <section><div class="row between"><h2>${own ? "Jobs and contacts" : "Jobs"}</h2>${own ? `<div class="row"><a href="#tracker">Open tracker</a><a href="#contacts">Open contacts</a></div>` : ""}</div>${trackerTable(S.jobs, true, true)}${loose ? `<p class="soft">${loose} ${loose === 1 ? "contact isn't" : "contacts aren't"} matched to a job yet. <a href="#contacts">Set the role you're applying to</a> to show them here.</p>` : ""}</section>`;
   },
@@ -248,7 +277,7 @@ function render() {
   const allowed = role === "owner" ? Object.keys(PAGES) : shared ? ["dashboard"] : ["dashboard","tracker"];
   let page = location.hash.slice(1); if (!allowed.includes(page)) page = allowed[0];
   const badge = {finder: role === "owner" ? fresh("finds").length : 0, agents: role === "owner" ? fresh("suggestions","status").length : 0};
-  $("#nav").innerHTML = allowed.map(p => `<a href="#${p}"${p === page ? ' aria-current="page"' : ""}>${PAGES[p]}${badge[p] ? ` (${badge[p]})` : ""}</a>`).join("");
+  $("#nav").innerHTML = allowed.map(p => `<a href="#${p}"${p === page ? ' aria-current="page"' : ""}>${icon(p)}${PAGES[p]}${badge[p] ? `<b>${badge[p]}</b>` : ""}</a>`).join("");
   $("#top").hidden = shared; $("#pw").hidden = $("#out").hidden = demo;
   $("#view").innerHTML = views[page]();
 }
@@ -392,6 +421,7 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("input", e => { if (e.target.id === "q") { filter.q = e.target.value; $("#rows").innerHTML = filtered(); } });
 document.addEventListener("submit", async e => {
+  if (e.target.id === "find") { e.preventDefault(); filter = {q:$("#gq").value.trim(), status:"", known:false}; location.hash = "tracker"; return; }
   if (e.target.id !== "prefs") return; e.preventDefault();
   const v = val(e.target); for (const k of ["pause_scout","pause_inbox","pause_network"]) v[k] = k in v;
   try { await db.update("preferences", 1, v); toast("Preferences saved."); } catch (x) { fail(x); }
