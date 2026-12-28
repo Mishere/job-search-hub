@@ -12,11 +12,11 @@ const daysSince = s => Math.round((day(iso(new Date())) - day(s)) / 864e5);
 const norm = s => (s || "").toLowerCase().replace(/\b(inc|llc|ltd|corp|co)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
 const STATUS = ["Saved","Applied","Interviewing","Offer","Rejected","Withdrawn"];
 const PAGES = {dashboard:"Dashboard", tracker:"Job tracker", contacts:"Contacts", networking:"Networking", finder:"Job finder", agents:"Agents"};
-const OWNER_TABLES = ["job_private","contacts","connections","finds","suggestions","agent_log","preferences"];
+const OWNER_TABLES = ["job_private","contacts","connections","finds","suggestions","agent_log","preferences","share"];
 
 const cfg = window.JOB_HUB_CONFIG || {};
 const demo = !cfg.supabaseUrl;
-let role = null, sb = null, S = {}, filter = {q:"", status:"", known:false};
+let shared = false, role = null, sb = null, S = {}, filter = {q:"", status:"", known:false};
 
 /* ---------- Sample data ---------- */
 const uid = () => crypto.randomUUID();
@@ -46,6 +46,7 @@ function sample() {
     suggestions: [
       {id:uid(), kind:"status", job_id:jobs[6].id, new_status:"Interviewing", reason:"Fathom Energy emailed to schedule a first call.", state:"new"},
       {id:uid(), kind:"network", person:"Priya Shah", person_role:"Talent Partner", company:"Fathom Energy", linkedin:"", reason:"She recruits at a company where you have an open application.", draft:"Hi Priya, I recently applied for the Business Analyst role at Fathom Energy. Would you be open to a quick chat about the team?", state:"new"}],
+    share: [],
     agent_log: [{id:uid(), agent:"Job Scout", summary:"Checked 3 sources. Added 2 new matches.", at:new Date().toISOString()}],
     preferences: [{id:1, roles:"Product manager, strategy and operations", locations:"New York, Remote", level:"Early career", min_salary:"80000", avoid:"", companies:"", pause_scout:false, pause_inbox:false, pause_network:false}]};
 }
@@ -196,18 +197,19 @@ const views = {
   dashboard() {
     const sent = S.jobs.filter(j => j.status !== "Saved"), heard = sent.filter(j => ["Interviewing","Offer","Rejected"].includes(j.status));
     const quiet = S.jobs.filter(j => j.status === "Applied" && j.applied_on && daysSince(j.applied_on) >= 14).sort((a,b) => a.applied_on.localeCompare(b.applied_on));
-    const loose = S.contacts.filter(c => !isLinked(c)).length;
+    const loose = role === "owner" ? S.contacts.filter(c => !isLinked(c)).length : 0;
     const monday = new Date(); monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
     const weeks = [...Array(8)].map((_,i) => { const a = new Date(monday); a.setDate(a.getDate()-7*(7-i)); const b = new Date(a); b.setDate(b.getDate()+7);
       return {label:nice(iso(a)), n:S.jobs.filter(j => j.applied_on && j.applied_on >= iso(a) && j.applied_on < iso(b)).length}; });
     const top = Math.max(1, ...weeks.map(w => w.n)), counts = STATUS.map(s => [s, S.jobs.filter(j => j.status === s).length]), most = Math.max(1, ...counts.map(c => c[1]));
-    return `<div class="row between"><h1>Dashboard</h1><button class="go" data-act="job">Add job</button></div>
+    const own = role === "owner";
+    return `<div class="row between"><h1>${own ? "Dashboard" : "Job search progress"}</h1>${own ? `<div class="row"><button data-act="share">Share with partner</button><button class="go" data-act="job">Add job</button></div>` : `<span class="soft">View only</span>`}</div>
     <div class="kpis"><div class="on"><div class="num">${weeks[7].n}</div>applied this week</div><div><div class="num">${sent.length}</div>applications sent</div><div><div class="num">${sent.length ? Math.round(heard.length/sent.length*100) + "%" : "–"}</div>heard back</div><div><div class="num">${S.jobs.filter(j => j.status === "Interviewing").length}</div>interviewing</div><div><div class="num">${quiet.length}</div>quiet for 2+ weeks</div></div>
     <div class="two"><section><h2>Applications per week</h2><div class="weeks">${weeks.map(w => `<div><b>${w.n}</b><i style="height:${w.n/top*120}px"></i><span>${esc(w.label)}</span></div>`).join("")}</div></section>
     <section><h2>Where things stand</h2><div>${counts.map(([s,n]) => `<div class="bar${s === "Interviewing" || s === "Offer" ? " hot" : ""}"><span>${s}</span><span><i style="width:${n/most*100}%"></i></span><b>${n}</b></div>`).join("")}</div></section></div>
-    ${quiet.length ? `<section><h2>Worth a follow-up</h2><div>${quiet.map(j => `<p>${esc(j.company)}, ${esc(j.role)}: <b>${daysSince(j.applied_on)} days</b> since you applied</p>`).join("")}</div></section>` : ""}
-    <section><h2>People to reach out to</h2>${reachList()}</section>
-    <section><div class="row between"><h2>Jobs and contacts</h2><div class="row"><a href="#tracker">Open tracker</a><a href="#contacts">Open contacts</a></div></div>${trackerTable(S.jobs, true, true)}${loose ? `<p class="soft">${loose} ${loose === 1 ? "contact isn't" : "contacts aren't"} matched to a job yet. <a href="#contacts">Set the role you're applying to</a> to show them here.</p>` : ""}</section>`;
+    ${quiet.length ? `<section><h2>Worth a follow-up</h2><div>${quiet.map(j => `<p>${esc(j.company)}, ${esc(j.role)}: <b>${daysSince(j.applied_on)} days</b> since ${own ? "you applied" : "applying"}</p>`).join("")}</div></section>` : ""}
+    ${own ? `<section><h2>People to reach out to</h2>${reachList()}</section>` : ""}
+    <section><div class="row between"><h2>${own ? "Jobs and contacts" : "Jobs"}</h2>${own ? `<div class="row"><a href="#tracker">Open tracker</a><a href="#contacts">Open contacts</a></div>` : ""}</div>${trackerTable(S.jobs, true, true)}${loose ? `<p class="soft">${loose} ${loose === 1 ? "contact isn't" : "contacts aren't"} matched to a job yet. <a href="#contacts">Set the role you're applying to</a> to show them here.</p>` : ""}</section>`;
   },
   tracker() {
     return `<div class="row between"><h1>Job tracker</h1>${role === "owner" ? `<div class="row"><button data-act="import">Paste from Google Sheets</button><button class="go" data-act="job">Add job</button></div>` : `<span class="soft">View only</span>`}</div>
@@ -243,11 +245,11 @@ function filtered() {
 function render() {
   if (!role) return;
   indexPeople();
-  const allowed = role === "owner" ? Object.keys(PAGES) : ["tracker"];
+  const allowed = role === "owner" ? Object.keys(PAGES) : shared ? ["dashboard"] : ["dashboard","tracker"];
   let page = location.hash.slice(1); if (!allowed.includes(page)) page = allowed[0];
   const badge = {finder: role === "owner" ? fresh("finds").length : 0, agents: role === "owner" ? fresh("suggestions","status").length : 0};
   $("#nav").innerHTML = allowed.map(p => `<a href="#${p}"${p === page ? ' aria-current="page"' : ""}>${PAGES[p]}${badge[p] ? ` (${badge[p]})` : ""}</a>`).join("");
-  $("#top").hidden = false; $("#pw").hidden = $("#out").hidden = demo;
+  $("#top").hidden = shared; $("#pw").hidden = $("#out").hidden = demo;
   $("#view").innerHTML = views[page]();
 }
 
@@ -286,6 +288,23 @@ function jobDialog(id) {
     await db.savePrivate({job_id:jid, salary:v.salary, contact_name:v.contact_name, contact_email:v.contact_email, notes:v.notes, description:v.description});
   });
 }
+const shareUrl = () => `${location.href.split("#")[0]}#share=${S.share[0].token}`;
+function shareDialog() {
+  const on = S.share.length > 0, d = $("#dlg");
+  d.innerHTML = `<div style="display:grid;gap:14px"><h2>Share with your partner</h2><p>Your partner opens the link and sees your progress and job list. No login needed, and they can't change anything. Salary, contacts, notes and your other pages stay hidden.</p>${on ? `<label>Private link<input id="shareLink" readonly value="${esc(shareUrl())}"></label><p class="soft">Anyone who has this link can open it, so send it only to your partner. If it gets out, make a new one and the old link stops working.</p>
+    <div class="row"><button class="go" data-act="copyShare">Copy link</button><button data-act="newShare">Make a new link</button><button class="link" data-act="offShare">Turn off</button></div>` : `<div class="row"><button class="go" data-act="newShare">Create link</button></div>`}${demo ? `<p class="soft">This is the sample version. Create the real link on your live site.</p>` : ""}<div class="row"><button data-act="close">Close</button></div></div>`;
+  if (!d.open) d.showModal();
+}
+const SHARE_ACTS = {
+  async copyShare(b) { try { await navigator.clipboard.writeText(shareUrl()); b.textContent = "Copied"; } catch { $("#shareLink").select(); toast("Copying was blocked. The link is selected, so copy it from there."); } },
+  async newShare(b) {
+    if (S.share.length && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Click again. The old link will stop working"; return; }
+    const token = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, "0")).join("");
+    if (S.share.length) await db.update("share", 1, {token}); else await db.insert("share", {id:1, token});
+    shareDialog();
+  },
+  async offShare() { await db.remove("share", 1); shareDialog(); toast("The link is off."); }
+};
 function contactDialog(id, preset) {
   const c = S.contacts.find(x => x.id === id) || preset || {};
   dialog(`<form data-id="${esc(id || "")}"><h2>${id ? "Edit contact" : "Add contact"}</h2><div class="grid">${inp("company","Company",c.company,'required list="dlCo"')}${inp("applying_role","Role I'm applying to",c.applying_role,'list="dlRole"')}${inp("name","Contact name",c.name,"required")}${inp("role","Their role",c.role)}${inp("email","Email",c.email,'type="email"')}${inp("phone","Phone",c.phone,'type="tel"')}${inp("linkedin","LinkedIn profile",c.linkedin,'type="url" placeholder="https://"')}</div><label>Notes<textarea name="notes" rows="2">${esc(c.notes)}</textarea></label><p class="soft small">Company and the role you're applying to link this person to that job on your dashboard.</p><datalist id="dlCo">${[...new Set(S.jobs.map(j => j.company))].map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist><datalist id="dlRole">${[...new Set(S.jobs.map(j => j.role))].map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist>${foot(id && "delContact")}</form>`,
@@ -331,7 +350,7 @@ async function importConnections(file) {
 
 /* ---------- Actions ---------- */
 const acts = {
-  job: id => jobDialog(id), contact: id => contactDialog(id), import: importDialog, people: id => peopleDialog(id), contactFor: id => { const j = jobOrFind(id); contactDialog("", {company:j.company, applying_role:j.role}); }, close: () => $("#dlg").close(),
+  job: id => jobDialog(id), contact: id => contactDialog(id), import: importDialog, people: id => peopleDialog(id), share: shareDialog, contactFor: id => { const j = jobOrFind(id); contactDialog("", {company:j.company, applying_role:j.role}); }, close: () => $("#dlg").close(),
   async findYes(id) { const f = S.finds.find(x => x.id === id); const [j] = await db.insert("jobs", {company:f.company, role:f.role, location:f.location || null, url:f.url, status:"Saved", applied_on:null, source:"Job finder", needs_details:false});
     await db.savePrivate({job_id:j.id, salary:f.salary || ""}); await db.update("finds", id, {state:"added"}); toast("Added to your tracker as Saved."); },
   findNo: id => db.update("finds", id, {state:"dismissed"}), tipNo: id => db.update("suggestions", id, {state:"dismissed"}),
@@ -341,7 +360,7 @@ const acts = {
 };
 // Which job a networking suggestion is for: the one it names, or the only open job there.
 function roleFor(t) { const at = S.jobs.filter(j => OPEN.includes(j.status) && norm(j.company) === norm(t.company)); return S.jobs.find(j => j.id === t.job_id)?.role || (at.length === 1 ? at[0].role : ""); }
-const DIALOG_ACTS = ["job","contact","import","people","contactFor","close"];
+const DIALOG_ACTS = ["job","contact","import","people","contactFor","share","close"];
 const setStatus = (id, status) => { const j = S.jobs.find(x => x.id === id), patch = {status}; if (status !== "Saved" && !j.applied_on) patch.applied_on = iso(new Date()); return db.update("jobs", id, patch); };
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
@@ -351,6 +370,7 @@ document.addEventListener("click", async e => {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Click again to delete for good"; return; }
     try { await db.remove(a === "delJob" ? "jobs" : "contacts", b.closest("form").dataset.id); $("#dlg").close(); render(); } catch (x) { fail(x); } return;
   }
+  if (SHARE_ACTS[a]) { b.disabled = true; try { await SHARE_ACTS[a](b); } catch (x) { fail(x); } finally { b.disabled = false; } return; }
   if (a === "copyDraft") {
     try { await navigator.clipboard.writeText(b.closest(".item").querySelector(".draft").textContent); b.textContent = "Copied"; } catch { b.textContent = "Copying was blocked. Select the text instead."; } return;
   }
@@ -377,7 +397,7 @@ document.addEventListener("submit", async e => {
   try { await db.update("preferences", 1, v); toast("Preferences saved."); } catch (x) { fail(x); }
 });
 $("#dlg").addEventListener("close", e => { if (!e.target.open) e.target.innerHTML = ""; });
-addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { if (shared || location.hash.startsWith("#share=")) return location.reload(); render(); scrollTo(0, 0); });
 
 /* ---------- Login ---------- */
 function message(title, text) { $("#top").hidden = true; $("#view").innerHTML = `<div id="login"><h1>${esc(title)}</h1><p>${esc(text)}</p></div>`; }
@@ -395,6 +415,14 @@ async function enter() {
     const got = await Promise.all(tables.map(t => db.list(t))); S = {}; tables.forEach((t, i) => S[t] = got[i]); render();
   } catch (x) { console.error(x); message("Can't load your data", "Check that the Supabase project is running and that schema.sql was run. " + (x.message || "")); }
 }
+async function openShared(token) {
+  shared = true;
+  try {
+    const jobs = await run(sb.rpc("shared_jobs", {p_token:token}));
+    if (!jobs) return message("This link isn't active", "It may have been turned off or replaced. Ask for a new one.");
+    role = "partner"; S = {jobs}; render();
+  } catch (x) { console.error(x); message("Can't load this page", "Check your connection and reload."); }
+}
 $("#out").onclick = async () => { await sb.auth.signOut(); loginView(); };
 $("#pw").onclick = () => dialog(`<form><h2>Change password</h2>${inp("password","New password","",'type="password" minlength="12" autocomplete="new-password" required')}${foot()}</form>`,
   async v => { const {error} = await sb.auth.updateUser({password:$("#dlg [name=password]").value}); if (error) throw error; toast("Password changed."); });
@@ -408,5 +436,5 @@ if (demo) demoAs("owner");
 else if (/^sb_secret_/.test(cfg.supabasePublishableKey) || (() => { try { return JSON.parse(atob(cfg.supabasePublishableKey.split(".")[1])).role === "service_role"; } catch { return false; } })())
   message("Wrong key", "config.js has a secret key. Replace it with the publishable key, then delete the secret key in Supabase, because it has been made public.");
 else if (!window.supabase) message("Can't load", "A required script was blocked. Check your connection or ad blocker, then reload.");
-else { sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey); sb.auth.getSession().then(({data}) => data.session ? enter() : loginView()); }
+else { sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey); const key = location.hash.match(/^#share=([0-9a-f]+)$/); if (key) openShared(key[1]); else sb.auth.getSession().then(({data}) => data.session ? enter() : loginView()); }
 }

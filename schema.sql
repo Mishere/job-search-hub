@@ -129,3 +129,26 @@ end $$;
 drop policy if exists partner_reads_jobs on public.jobs;
 create policy partner_reads_jobs on public.jobs for select to authenticated
   using ((select public.my_role()) = 'partner');
+
+-- ---------- Partner's shareable link ----------
+-- Anyone holding the link's secret can read the job list, and nothing else.
+create table if not exists public.share (
+  id int primary key default 1 check (id = 1),
+  token text not null check (length(token) >= 40),
+  created_at timestamptz not null default now()
+);
+alter table public.share enable row level security;
+revoke all on public.share from anon, authenticated;
+grant select, insert, update, delete on public.share to authenticated;
+drop policy if exists owner_all on public.share;
+create policy owner_all on public.share for all to authenticated
+  using ((select public.my_role()) = 'owner') with check ((select public.my_role()) = 'owner');
+
+create or replace function public.shared_jobs(p_token text) returns json language sql stable
+security definer set search_path = '' as $$
+  select case when exists (select 1 from public.share where token = p_token) then
+    (select coalesce(json_agg(json_build_object('id', id, 'company', company, 'role', role, 'status', status,
+      'location', location, 'applied_on', applied_on, 'url', url, 'needs_details', needs_details)), '[]'::json) from public.jobs)
+  end $$;
+revoke all on function public.shared_jobs(text) from public;
+grant execute on function public.shared_jobs(text) to anon, authenticated;

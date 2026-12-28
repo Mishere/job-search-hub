@@ -1,6 +1,6 @@
 # Job search hub
 
-A private job tracker. You see everything. Your accountability partner sees only the job tracker, without salary, contacts or notes.
+A private job tracker. You see everything. Your accountability partner sees your progress and job list, without salary, contacts or notes.
 
 - **GitHub Pages** hosts the site.
 - **Supabase** holds the data and handles logins.
@@ -23,8 +23,8 @@ Until `config.js` is filled in, the site shows sample data.
 3. In the repository, go to Settings > Pages, choose "Deploy from a branch", then `main` and `/ (root)`.
 
 **3. Check the lock before adding real data**
-1. Log in as your partner in a private browser window. Only Job tracker should appear.
-2. Add `#contacts` to the address. You should still see only the tracker.
+1. Log in as your partner in a private browser window. Only Dashboard and Job tracker should appear, without salary or contacts.
+2. Add `#contacts` to the address. You should not see any contacts.
 3. Both of you: use Change password.
 
 **4. Claude's agents**
@@ -34,6 +34,10 @@ The files in `agents/` are the original outlines. The versions that run are the 
 1. Connect Supabase and Gmail to Claude.
 2. Fill in "What to look for" on the Agents page.
 3. Ask Claude to schedule the agents in `agents/`.
+
+## Share with your partner
+
+On the dashboard, choose Share with partner, then Create link. The link opens a view-only page with your progress and job list, and needs no login. Salary, contacts and notes are never sent to it. Anyone who has the link can open it, so make a new one or turn it off if it gets out. Giving your partner their own login is optional.
 
 ## Who to reach out to
 
